@@ -5,7 +5,8 @@
   "params": {
     "id": {
       "type": "id",
-      "required": true
+      "required": true,
+      "example": "v1"
     }
   },
   "query": "query ($id: ID!) { vehicle(id: $id) { id version name vin make model year status odometer costPerMile specs { bodyClass fuel cylinders drive recorded } driver { id name licenseNumber } recalls(first: 5) { id title component reportedOn } serviceRequests(first: 5) { id title status requestedOn } } }",

@@ -4,7 +4,8 @@
   "permission": "vehicles:read",
   "params": {
     "search": {
-      "type": "text"
+      "type": "text",
+      "example": "ford"
     },
     "status": {
       "type": "choice",
@@ -103,7 +104,8 @@
           "label": "Search by name or VIN",
           "value": {
             "$bindState": "/form/search"
-          }
+          },
+          "placeholder": "Name, make, model or VIN"
         }
       },
       "status": {

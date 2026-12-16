@@ -5,7 +5,8 @@
   "params": {
     "id": {
       "type": "id",
-      "required": true
+      "required": true,
+      "example": "d1"
     }
   },
   "query": "query ($id: ID!) { driver(id: $id) { id name licenseNumber vehicle { id name } } }",
