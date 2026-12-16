@@ -1,0 +1,131 @@
+import type { Server } from 'node:http';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+// These tests use their own table in the team's own database and never call an outside service.
+// Start the database first: docker compose up -d vehicles-db (or let CI start it).
+process.env.NODE_ENV = 'test';
+process.env.NHTSA_OFFLINE = '1';
+process.env.DYNAMO_TABLE = `garage_vehicles_test_${Date.now()}`;
+process.env.DYNAMO_ENDPOINT ??= 'http://127.0.0.1:5520';
+
+const SECRET = process.env.INTERNAL_SECRET ?? 'local-internal-secret';
+let base = '';
+let server: Server;
+
+const call = (path: string, init: { method?: string; body?: unknown; tenant?: string | null; sub?: string; key?: string; secret?: string | null } = {}) =>
+  fetch(`${base}${path}`, {
+    method: init.method ?? 'GET',
+    headers: {
+      'content-type': 'application/json',
+      ...(init.secret !== null && { 'x-garage-internal': init.secret ?? SECRET }),
+      ...(init.tenant !== null && { 'x-garage-tenant': init.tenant ?? 'northside' }),
+      ...(init.sub && { 'x-garage-sub': init.sub }),
+      ...(init.key && { 'idempotency-key': init.key }),
+    },
+    ...(init.body !== undefined && { body: JSON.stringify(init.body) }),
+  });
+
+// Real VINs whose decoded answers are recorded in service/fixtures, so no outside call is needed.
+const FORD = '1FTFW1ET5DFC10312';
+const TESLA = '5YJSA1E26HF000337';
+const HONDA = '1HGCM82633A004352';
+
+beforeAll(async () => {
+  const { migrate } = await import('./db.js');
+  const { app } = await import('./server.js');
+  await migrate();
+  await new Promise<void>((resolve) => { server = app.listen(0, '127.0.0.1', () => resolve()); });
+  base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+});
+afterAll(() => void server?.close());
+
+describe('who may call', () => {
+  it('refuses a call that does not carry the internal secret, or does not say which business', async () => {
+    expect((await call('/vehicles', { secret: null })).status).toBe(401);
+    expect((await call('/vehicles', { secret: 'wrong' })).status).toBe(401);
+    expect((await call('/vehicles', { tenant: null })).status).toBe(401);
+  });
+});
+
+describe('a business sees its own vehicles only', () => {
+  it('lists the starting data of one business and none of another', async () => {
+    const mine = (await (await call('/vehicles?first=50')).json()) as { rows: { tenant: string }[] };
+    expect(mine.rows.length).toBeGreaterThan(0);
+    expect(mine.rows.every((v) => v.tenant === 'northside')).toBe(true);
+    const theirs = (await (await call('/vehicles?first=50', { tenant: 'harbor' })).json()) as { rows: { tenant: string }[] };
+    expect(theirs.rows.every((v) => v.tenant === 'harbor')).toBe(true);
+  });
+
+  it("does not hand over another business's vehicle by id", async () => {
+    const own = (await (await call('/vehicles/v1')).json()) as { vehicle: { id: string } | null };
+    expect(own.vehicle?.id).toBe('v1');
+    const other = (await (await call('/vehicles/v1', { tenant: 'harbor' })).json()) as { vehicle: unknown };
+    expect(other.vehicle).toBeNull();
+  });
+
+  it("finds a driver's own vehicle from who they are", async () => {
+    const lee = (await (await call('/vehicles/mine', { sub: 'lee' })).json()) as { vehicle: { id: string } | null };
+    expect(lee.vehicle?.id).toBe('v1');
+    const nobody = (await (await call('/vehicles/mine', { sub: 'nobody' })).json()) as { vehicle: unknown };
+    expect(nobody.vehicle).toBeNull();
+  });
+});
+
+describe('adding a vehicle', () => {
+  it('adds one from a VIN, and refuses the same VIN a second time', async () => {
+    const first = await call('/vehicles', { method: 'POST', body: { vin: FORD, name: 'Test truck' }, tenant: 'harbor' });
+    expect(first.status).toBe(201);
+    const again = await call('/vehicles', { method: 'POST', body: { vin: FORD }, tenant: 'harbor' });
+    expect(again.status).toBe(422);
+    expect(JSON.stringify(await again.json())).toContain('already added');
+  });
+
+  it('lets only one of two people adding the same VIN at once win', async () => {
+    const results = await Promise.all([1, 2].map(() => call('/vehicles', { method: 'POST', body: { vin: TESLA }, tenant: 'race-test' })));
+    expect(results.map((r) => r.status).sort()).toEqual([201, 422]);
+  });
+
+  it('refuses a VIN that cannot be one, without asking anyone', async () => {
+    const response = await call('/vehicles', { method: 'POST', body: { vin: 'NOT-A-VIN' } });
+    expect(response.status).toBe(422);
+    expect(JSON.stringify(await response.json())).toContain('17 letters and numbers');
+  });
+
+  it('answers the same for a repeated press with the same key, and creates one vehicle', async () => {
+    const key = `key-${Date.now()}`;
+    const one = await call('/vehicles', { method: 'POST', body: { vin: HONDA }, key, tenant: 'harbor' });
+    const two = await call('/vehicles', { method: 'POST', body: { vin: HONDA }, key, tenant: 'harbor' });
+    expect(one.status).toBe(201);
+    expect(two.status).toBe(201);
+    expect(((await one.json()) as { vehicle: { id: string } }).vehicle.id).toBe(((await two.json()) as { vehicle: { id: string } }).vehicle.id);
+  });
+
+  it('remembers only what worked: a refused press can be sent again, corrected, with the same key', async () => {
+    const key = `key-retry-${Date.now()}`;
+    const refused = await call('/vehicles', { method: 'POST', body: { vin: 'not a vin' }, key, tenant: 'retry-test' });
+    expect(refused.status).toBe(422);
+    const corrected = await call('/vehicles', { method: 'POST', body: { vin: FORD }, key, tenant: 'retry-test' });
+    expect(corrected.status).toBe(201);
+  });
+});
+
+describe('retiring a vehicle', () => {
+  it('retires from the version the person saw, and a second person from the same version is told it changed', async () => {
+    const added = await call('/vehicles', { method: 'POST', body: { vin: FORD, name: 'To retire' }, tenant: 'retire-test' });
+    const { vehicle } = (await added.json()) as { vehicle: { id: string; version: number } };
+    const first = await call(`/vehicles/${vehicle.id}/retire`, { method: 'POST', body: { expectedVersion: vehicle.version }, tenant: 'retire-test' });
+    expect(first.status).toBe(200);
+    const second = await call(`/vehicles/${vehicle.id}/retire`, { method: 'POST', body: { expectedVersion: vehicle.version }, tenant: 'retire-test' });
+    expect(second.status).toBe(422);
+    expect(JSON.stringify(await second.json())).toContain('Someone changed this');
+  });
+});
+
+describe('looking a VIN up', () => {
+  it('uses the recorded answer when the outside service is switched off, and says so', async () => {
+    const response = await call(`/vin/${FORD}`);
+    const body = (await response.json()) as { decoded: { make: string } | null; recorded: boolean };
+    expect(body.decoded?.make.toUpperCase()).toBe('FORD');
+    expect(body.recorded).toBe(true);
+  });
+});

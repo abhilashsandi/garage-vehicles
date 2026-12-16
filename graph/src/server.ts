@@ -35,8 +35,22 @@ const qs = (o: Record<string, unknown>) => {
 
 const asVehicle = (raw: Raw | null | undefined) => raw ?? null;
 
+/** A driver sees their own vehicle only. Whoever may read drivers is a manager, and sees the business's vehicles. */
+const ownOnly = (ctx: Ctx) => !has(ctx, 'drivers:read');
+const mine = async (ctx: Ctx) => asVehicle((await ctx.call<{ vehicle: Raw | null }>('/vehicles/mine')).vehicle);
+/** One vehicle, if this person may see it. */
+const visible = async (ctx: Ctx, id: string) => {
+  if (ownOnly(ctx)) {
+    const own = await mine(ctx);
+    return own && own.id === id ? own : null;
+  }
+  return asVehicle((await ctx.call<{ vehicle: Raw | null }>(`/vehicles/${encodeURIComponent(id)}`)).vehicle);
+};
+
 await startSubgraph<Ctx>({
   name: 'vehicles-graph',
+  // The token the gateway makes for this subgraph; the name it is registered under.
+  audience: 'garage:vehicles',
   port: Number(process.env.PORT ?? 5500),
   typeDefs,
   extend,
@@ -45,11 +59,18 @@ await startSubgraph<Ctx>({
     Query: {
       vehicles: async (_: unknown, a: { search?: string; status?: string; first: number; after?: string }, ctx: Ctx) => {
         requirePermission(ctx, 'vehicles:read');
+        if (ownOnly(ctx)) {
+          const own = await mine(ctx);
+          // The same filters apply to the one vehicle a driver has.
+          const wanted = (a.search ?? '').trim().toLowerCase();
+          const fits = own && (!a.status || own.status === a.status) && (!wanted || `${own.name} ${own.vin} ${own.make} ${own.model}`.toLowerCase().includes(wanted));
+          return { rows: fits ? [own] : [], next: null };
+        }
         return ctx.call(`/vehicles${qs({ search: a.search, status: a.status, first: Math.min(a.first, 50), after: a.after })}`);
       },
       vehicle: async (_: unknown, a: { id: string }, ctx: Ctx) => {
         requirePermission(ctx, 'vehicles:read');
-        return asVehicle((await ctx.call<{ vehicle: Raw | null }>(`/vehicles/${encodeURIComponent(a.id)}`)).vehicle);
+        return visible(ctx, a.id);
       },
       myVehicle: async (_: unknown, __: unknown, ctx: Ctx) => {
         requirePermission(ctx, 'vehicles:read');
@@ -82,7 +103,7 @@ await startSubgraph<Ctx>({
       },
     },
     Vehicle: {
-      __resolveReference: async (ref: { id: string }, ctx: Ctx) => (requirePermission(ctx, 'vehicles:read'), asVehicle((await ctx.call<{ vehicle: Raw | null }>(`/vehicles/${encodeURIComponent(ref.id)}`)).vehicle)),
+      __resolveReference: async (ref: { id: string }, ctx: Ctx) => (requirePermission(ctx, 'vehicles:read'), visible(ctx, ref.id)),
       // Only managers see costs; everyone else gets an empty field, not an error.
       costPerMile: (v: Raw, _: unknown, ctx: Ctx) => (has(ctx, 'drivers:license') ? v.costPerMile : null),
       specs: async (v: Raw, _: unknown, ctx: Ctx) => {

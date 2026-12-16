@@ -205,6 +205,9 @@
       "form": {
         "id": {
           "$state": "/params/id"
+        },
+        "expectedVersion": {
+          "$state": "/vehicle/version"
         }
       }
     }
