@@ -1,0 +1,67 @@
+{
+  "id": "drivers.list",
+  "title": "Drivers",
+  "permission": "drivers:read",
+  "params": {
+    "after": {
+      "type": "text"
+    }
+  },
+  "query": "query ($after: String) { drivers(first: 20, after: $after) { rows { id name licenseNumber } next } }",
+  "layout": {
+    "root": "page",
+    "elements": {
+      "page": {
+        "type": "Stack",
+        "props": {
+          "gap": "lg"
+        },
+        "children": [
+          "head",
+          "table",
+          "pager"
+        ]
+      },
+      "head": {
+        "type": "Heading",
+        "props": {
+          "text": "Drivers"
+        }
+      },
+      "table": {
+        "type": "DataTable",
+        "props": {
+          "rows": {
+            "$state": "/drivers/rows"
+          },
+          "columns": [
+            {
+              "field": "name",
+              "label": "Name"
+            },
+            {
+              "field": "licenseNumber",
+              "label": "License number"
+            }
+          ],
+          "open": {
+            "screen": "drivers.detail",
+            "idField": "id",
+            "param": "id"
+          }
+        }
+      },
+      "pager": {
+        "type": "Pager",
+        "props": {
+          "next": {
+            "$state": "/drivers/next"
+          }
+        },
+        "visible": {
+          "$state": "/drivers/next"
+        }
+      }
+    }
+  }
+}

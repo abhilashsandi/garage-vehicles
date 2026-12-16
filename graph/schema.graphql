@@ -1,0 +1,96 @@
+extend schema @link(url: "https://specs.apollo.dev/federation/v2.5", import: ["@key", "@shareable"])
+
+enum VehicleStatus {
+  active
+  in_service
+  retired
+}
+
+type VehicleSpecs {
+  bodyClass: String
+  fuel: String
+  cylinders: String
+  doors: String
+  drive: String
+  "True when the decoder could not be reached and a recorded answer was used."
+  recorded: Boolean!
+}
+
+type Vehicle @key(fields: "id") {
+  id: ID!
+  version: Int!
+  "A sentence for people: the year, make and model."
+  name: String!
+  vin: String!
+  make: String!
+  model: String!
+  year: Int!
+  status: VehicleStatus!
+  odometer: Int
+  "Cost per mile, for managers only. Empty for everyone else."
+  costPerMile: Float
+  specs: VehicleSpecs
+  driver: Driver
+}
+
+type Driver @key(fields: "id") {
+  id: ID!
+  name: String!
+  "Needs the permission drivers:license. Empty for everyone else."
+  licenseNumber: String
+  vehicle: Vehicle
+}
+
+type VehiclePage {
+  rows: [Vehicle!]!
+  next: String
+}
+
+type DriverPage {
+  rows: [Driver!]!
+  next: String
+}
+
+type DecodedVin {
+  make: String!
+  model: String!
+  year: Int!
+  bodyClass: String
+  fuel: String
+  recorded: Boolean!
+}
+
+type Problem @shareable {
+  field: String!
+  message: String!
+}
+
+type VehicleResult {
+  vehicle: Vehicle
+  problems: [Problem!]!
+}
+
+input AddVehicleInput {
+  vin: String!
+  name: String
+  odometer: Int
+}
+
+input RetireVehicleInput {
+  id: ID!
+  expectedVersion: Int
+}
+
+type Query {
+  vehicles(search: String, status: VehicleStatus, first: Int!, after: String): VehiclePage!
+  vehicle(id: ID!): Vehicle
+  myVehicle: Vehicle
+  decodeVin(vin: String!): DecodedVin
+  drivers(first: Int!, after: String): DriverPage!
+  driver(id: ID!): Driver
+}
+
+type Mutation {
+  addVehicle(input: AddVehicleInput!): VehicleResult!
+  retireVehicle(input: RetireVehicleInput!): VehicleResult!
+}

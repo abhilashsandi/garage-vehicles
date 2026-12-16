@@ -1,0 +1,7 @@
+{
+  "team": "team-vehicles",
+  "modules": ["module.vehicles.json", "module.drivers.json"],
+  "screens": "screens",
+  "graph": { "name": "vehicles", "schema": "graph/schema.graphql", "url": "http://vehicles-graph:5500/graphql" },
+  "components": "components/components.json"
+}

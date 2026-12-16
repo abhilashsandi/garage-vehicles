@@ -1,0 +1,32 @@
+{
+  "1FTFW1ET5DFC10312": {
+    "make": "FORD",
+    "model": "F-150",
+    "year": 2013,
+    "bodyClass": "Pickup",
+    "fuel": "Gasoline",
+    "cylinders": "6",
+    "doors": null,
+    "drive": "4WD/4-Wheel Drive/4x4"
+  },
+  "5YJSA1E26HF000337": {
+    "make": "TESLA",
+    "model": "Model S",
+    "year": 2017,
+    "bodyClass": "Hatchback/Liftback/Notchback",
+    "fuel": "Electric",
+    "cylinders": null,
+    "doors": "5",
+    "drive": null
+  },
+  "1HGCM82633A004352": {
+    "make": "HONDA",
+    "model": "Accord",
+    "year": 2003,
+    "bodyClass": "Coupe",
+    "fuel": "Gasoline",
+    "cylinders": "6",
+    "doors": "2",
+    "drive": null
+  }
+}

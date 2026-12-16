@@ -1,0 +1,40 @@
+{
+  "id": "vehicles.help",
+  "title": "Help",
+  "layout": {
+    "root": "page",
+    "elements": {
+      "page": {
+        "type": "Stack",
+        "props": {
+          "gap": "md"
+        },
+        "children": [
+          "head",
+          "a",
+          "b"
+        ]
+      },
+      "head": {
+        "type": "Heading",
+        "props": {
+          "text": "Help",
+          "subtitle": "How this works"
+        }
+      },
+      "a": {
+        "type": "Text",
+        "props": {
+          "text": "Every page here is a layout stored on the server and filled with data from the teams that own it."
+        }
+      },
+      "b": {
+        "type": "Text",
+        "props": {
+          "text": "A team can change its pages and publish them without anyone releasing the app, live.",
+          "tone": "muted"
+        }
+      }
+    }
+  }
+}

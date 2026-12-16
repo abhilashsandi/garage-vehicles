@@ -1,0 +1,167 @@
+{
+  "id": "vehicles.detail",
+  "title": "Vehicle",
+  "permission": "vehicles:read",
+  "params": {
+    "id": {
+      "type": "id",
+      "required": true
+    }
+  },
+  "query": "query ($id: ID!) { vehicle(id: $id) { id version name vin make model year status odometer specs { bodyClass fuel cylinders drive recorded } driver { id name } recalls(first: 5) { id title component reportedOn } serviceRequests(first: 5) { id title status requestedOn } } }",
+  "layout": {
+    "root": "page",
+    "elements": {
+      "page": {
+        "type": "Stack",
+        "props": {
+          "gap": "lg"
+        },
+        "children": [
+          "head",
+          "vin",
+          "facts",
+          "recalls",
+          "requests",
+          "service"
+        ]
+      },
+      "head": {
+        "type": "Heading",
+        "props": {
+          "text": {
+            "$state": "/vehicle/name"
+          },
+          "subtitle": {
+            "$state": "/vehicle/vin"
+          }
+        }
+      },
+      "vin": {
+        "type": "VinCard",
+        "props": {
+          "vin": {
+            "$state": "/vehicle/vin"
+          },
+          "make": {
+            "$state": "/vehicle/make"
+          },
+          "model": {
+            "$state": "/vehicle/model"
+          },
+          "year": {
+            "$state": "/vehicle/year"
+          }
+        }
+      },
+      "facts": {
+        "type": "Grid",
+        "props": {
+          "minWidth": "narrow"
+        },
+        "children": [
+          "status",
+          "odometer",
+          "fuel",
+          "drive",
+          "driver"
+        ]
+      },
+      "status": {
+        "type": "Stat",
+        "props": {
+          "label": "Status",
+          "value": {
+            "$state": "/vehicle/status"
+          }
+        }
+      },
+      "odometer": {
+        "type": "Stat",
+        "props": {
+          "label": "Odometer",
+          "value": {
+            "$state": "/vehicle/odometer"
+          },
+          "format": "distance"
+        }
+      },
+      "fuel": {
+        "type": "Stat",
+        "props": {
+          "label": "Fuel",
+          "value": {
+            "$state": "/vehicle/specs/fuel"
+          },
+          "detail": {
+            "$state": "/vehicle/specs/bodyClass"
+          }
+        }
+      },
+      "drive": {
+        "type": "Stat",
+        "props": {
+          "label": "Engine",
+          "value": {
+            "$state": "/vehicle/specs/cylinders"
+          },
+          "detail": {
+            "$state": "/vehicle/specs/drive"
+          }
+        }
+      },
+      "driver": {
+        "type": "Stat",
+        "props": {
+          "label": "Driver",
+          "value": {
+            "$state": "/vehicle/driver/name"
+          }
+        }
+      },
+      "recalls": {
+        "type": "DataList",
+        "props": {
+          "title": "Safety recalls",
+          "rows": {
+            "$state": "/vehicle/recalls"
+          },
+          "primary": "title",
+          "secondary": {
+            "field": "reportedOn",
+            "format": "date"
+          },
+          "empty": "No recalls for this vehicle."
+        }
+      },
+      "requests": {
+        "type": "DataList",
+        "props": {
+          "title": "Service requests",
+          "rows": {
+            "$state": "/vehicle/serviceRequests"
+          },
+          "primary": "title",
+          "secondary": {
+            "field": "requestedOn",
+            "format": "date"
+          },
+          "badge": "status",
+          "empty": "No service requests yet."
+        }
+      },
+      "service": {
+        "type": "Link",
+        "props": {
+          "label": "Ask for service",
+          "screen": "upkeep.request",
+          "params": {
+            "vehicleId": {
+              "$state": "/vehicle/id"
+            }
+          }
+        }
+      }
+    }
+  }
+}

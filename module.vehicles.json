@@ -1,0 +1,12 @@
+{
+  "id": "vehicles",
+  "owner": "team-vehicles",
+  "screens": ["vehicles.list", "vehicles.detail", "vehicles.add", "vehicles.mine", "vehicles.help"],
+  "nav": [
+    { "label": "Vehicles", "screen": "vehicles.list", "permission": "vehicles:read" },
+    { "label": "My vehicle", "screen": "vehicles.mine", "permission": "vehicles:read" },
+    { "label": "Help", "screen": "vehicles.help" }
+  ],
+  "subgraph": "vehicles",
+  "flags": ["vehicles-manager-costs"]
+}

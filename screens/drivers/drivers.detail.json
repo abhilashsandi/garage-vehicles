@@ -1,0 +1,64 @@
+{
+  "id": "drivers.detail",
+  "title": "Driver",
+  "permission": "drivers:read",
+  "params": {
+    "id": {
+      "type": "id",
+      "required": true
+    }
+  },
+  "query": "query ($id: ID!) { driver(id: $id) { id name licenseNumber vehicle { id name } } }",
+  "layout": {
+    "root": "page",
+    "elements": {
+      "page": {
+        "type": "Stack",
+        "props": {
+          "gap": "lg"
+        },
+        "children": [
+          "head",
+          "facts"
+        ]
+      },
+      "head": {
+        "type": "Heading",
+        "props": {
+          "text": {
+            "$state": "/driver/name"
+          }
+        }
+      },
+      "facts": {
+        "type": "Grid",
+        "props": {
+          "minWidth": "narrow"
+        },
+        "children": [
+          "license",
+          "vehicle"
+        ]
+      },
+      "license": {
+        "type": "Stat",
+        "props": {
+          "label": "License number",
+          "value": {
+            "$state": "/driver/licenseNumber"
+          }
+        },
+        "requires": "drivers:license"
+      },
+      "vehicle": {
+        "type": "Stat",
+        "props": {
+          "label": "Vehicle",
+          "value": {
+            "$state": "/driver/vehicle/name"
+          }
+        }
+      }
+    }
+  }
+}

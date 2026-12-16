@@ -1,0 +1,197 @@
+{
+  "id": "vehicles.list",
+  "title": "Vehicles",
+  "permission": "vehicles:read",
+  "params": {
+    "search": {
+      "type": "text"
+    },
+    "status": {
+      "type": "choice",
+      "choices": [
+        "active",
+        "in_service",
+        "retired"
+      ]
+    },
+    "after": {
+      "type": "text"
+    }
+  },
+  "query": "query ($search: String, $status: VehicleStatus, $after: String) { vehicles(search: $search, status: $status, first: 20, after: $after) { rows { id name vin status odometer } next } }",
+  "layout": {
+    "root": "page",
+    "state": {
+      "form": {
+        "search": {
+          "$state": "/params/search"
+        },
+        "status": {
+          "$state": "/params/status"
+        }
+      }
+    },
+    "elements": {
+      "page": {
+        "type": "Stack",
+        "props": {
+          "gap": "lg"
+        },
+        "children": [
+          "head",
+          "filters",
+          "empty",
+          "table",
+          "pager"
+        ]
+      },
+      "head": {
+        "type": "Stack",
+        "props": {
+          "direction": "horizontal",
+          "gap": "md"
+        },
+        "children": [
+          "title",
+          "add"
+        ]
+      },
+      "title": {
+        "type": "Heading",
+        "props": {
+          "text": "Vehicles",
+          "subtitle": "Every vehicle you look after."
+        }
+      },
+      "add": {
+        "type": "Link",
+        "props": {
+          "label": "Add a vehicle",
+          "screen": "vehicles.add"
+        },
+        "requires": "vehicles:write"
+      },
+      "filters": {
+        "type": "Form",
+        "props": {
+          "submitLabel": "Search"
+        },
+        "children": [
+          "search",
+          "status"
+        ],
+        "on": {
+          "submit": {
+            "action": "setParams",
+            "params": {
+              "params": {
+                "search": {
+                  "$state": "/form/search"
+                },
+                "status": {
+                  "$state": "/form/status"
+                }
+              }
+            }
+          }
+        }
+      },
+      "search": {
+        "type": "TextField",
+        "props": {
+          "name": "search",
+          "label": "Search by name or VIN",
+          "value": {
+            "$bindState": "/form/search"
+          }
+        }
+      },
+      "status": {
+        "type": "Select",
+        "props": {
+          "name": "status",
+          "label": "Status",
+          "value": {
+            "$bindState": "/form/status"
+          },
+          "options": [
+            {
+              "value": "",
+              "label": "All"
+            },
+            {
+              "value": "active",
+              "label": "Active"
+            },
+            {
+              "value": "in_service",
+              "label": "In service"
+            },
+            {
+              "value": "retired",
+              "label": "Retired"
+            }
+          ]
+        }
+      },
+      "empty": {
+        "type": "EmptyState",
+        "props": {
+          "title": "No vehicles match",
+          "message": "Change the search, or add a vehicle."
+        },
+        "visible": {
+          "$state": "/vehicles/rows",
+          "empty": true
+        }
+      },
+      "table": {
+        "type": "DataTable",
+        "props": {
+          "rows": {
+            "$state": "/vehicles/rows"
+          },
+          "columns": [
+            {
+              "field": "name",
+              "label": "Vehicle"
+            },
+            {
+              "field": "vin",
+              "label": "VIN"
+            },
+            {
+              "field": "status",
+              "label": "Status"
+            },
+            {
+              "field": "odometer",
+              "label": "Odometer",
+              "format": "distance"
+            }
+          ],
+          "open": {
+            "screen": "vehicles.detail",
+            "idField": "id",
+            "param": "id"
+          }
+        },
+        "visible": {
+          "$state": "/vehicles/rows",
+          "empty": false
+        }
+      },
+      "pager": {
+        "type": "Pager",
+        "props": {
+          "next": {
+            "$state": "/vehicles/next"
+          }
+        },
+        "visible": {
+          "$state": "/vehicles/next"
+        }
+      }
+    }
+  }
+}

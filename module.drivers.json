@@ -1,0 +1,8 @@
+{
+  "id": "drivers",
+  "owner": "team-vehicles",
+  "screens": ["drivers.list", "drivers.detail"],
+  "nav": [{ "label": "Drivers", "screen": "drivers.list", "permission": "drivers:read" }],
+  "subgraph": "vehicles",
+  "flags": []
+}

@@ -1,0 +1,105 @@
+{
+  "id": "vehicles.add",
+  "title": "Add a vehicle",
+  "permission": "vehicles:write",
+  "actions": {
+    "add": {
+      "mutation": "mutation ($input: AddVehicleInput!) { addVehicle(input: $input) { vehicle { id } problems { field message } } }",
+      "permission": "vehicles:write",
+      "then": {
+        "navigate": {
+          "screen": "vehicles.detail",
+          "params": {
+            "id": {
+              "$result": "vehicle.id"
+            }
+          }
+        },
+        "message": "Vehicle added"
+      }
+    }
+  },
+  "layout": {
+    "root": "page",
+    "state": {
+      "form": {
+        "vin": "",
+        "name": "",
+        "odometer": 0
+      }
+    },
+    "elements": {
+      "page": {
+        "type": "Stack",
+        "props": {
+          "gap": "lg"
+        },
+        "children": [
+          "head",
+          "form"
+        ]
+      },
+      "head": {
+        "type": "Heading",
+        "props": {
+          "text": "Add a vehicle",
+          "subtitle": "Type the VIN. We look up the make, model and year."
+        }
+      },
+      "form": {
+        "type": "Form",
+        "props": {
+          "submitLabel": "Add vehicle"
+        },
+        "children": [
+          "vin",
+          "name",
+          "odometer"
+        ],
+        "on": {
+          "submit": {
+            "action": "submit",
+            "params": {
+              "name": "add"
+            }
+          }
+        }
+      },
+      "vin": {
+        "type": "TextField",
+        "props": {
+          "name": "vin",
+          "label": "VIN",
+          "help": "17 letters and numbers.",
+          "value": {
+            "$bindState": "/form/vin"
+          },
+          "maxLength": 17
+        }
+      },
+      "name": {
+        "type": "TextField",
+        "props": {
+          "name": "name",
+          "label": "Name (optional)",
+          "help": "Leave empty to use the year, make and model.",
+          "value": {
+            "$bindState": "/form/name"
+          },
+          "maxLength": 60
+        }
+      },
+      "odometer": {
+        "type": "NumberField",
+        "props": {
+          "name": "odometer",
+          "label": "Odometer, in miles",
+          "value": {
+            "$bindState": "/form/odometer"
+          },
+          "min": 0
+        }
+      }
+    }
+  }
+}

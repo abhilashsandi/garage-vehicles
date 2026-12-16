@@ -1,0 +1,9 @@
+[
+  {
+    "type": "VinCard",
+    "description": "A card for one vehicle: its VIN set in a plate-like box, with the year, make and model.",
+    "since": "1.1.0",
+    "propsSchema": { "properties": { "vin": {}, "make": {}, "model": {}, "year": {} }, "required": ["vin"] },
+    "fallback": { "type": "Text", "props": { "text": "Update the app to see this vehicle's card.", "tone": "muted" } }
+  }
+]
