@@ -1,0 +1,831 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Vehicles service",
+    "version": "1.0.0",
+    "description": "The REST API of the vehicles team's service. Only the team's own subgraph calls it. The graph is the contract for everyone else. Every call needs the internal secret and the business; the service keeps one partition per business."
+  },
+  "servers": [
+    {
+      "url": "http://vehicles-service:5510"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Is the service running?",
+        "responses": {
+          "200": {
+            "description": "Running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "service"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "service": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/vehicles": {
+      "get": {
+        "summary": "The business's vehicles",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/internal"
+          },
+          {
+            "$ref": "#/components/parameters/tenant"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "first",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclePage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No secret or no business",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Add a vehicle from its VIN",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/internal"
+          },
+          {
+            "$ref": "#/components/parameters/tenant"
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "What is wrong, field by field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problems"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddVehicle"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/vehicles/mine": {
+      "get": {
+        "summary": "The vehicle of the person asking",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/internal"
+          },
+          {
+            "$ref": "#/components/parameters/tenant"
+          },
+          {
+            "$ref": "#/components/parameters/sub"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Their vehicle, or null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleAnswer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/vehicles/{id}": {
+      "get": {
+        "summary": "One vehicle of the business, or null",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/internal"
+          },
+          {
+            "$ref": "#/components/parameters/tenant"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The vehicle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleAnswer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/vehicles/{id}/retire": {
+      "post": {
+        "summary": "Retire a vehicle",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/internal"
+          },
+          {
+            "$ref": "#/components/parameters/tenant"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Retired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such vehicle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Someone changed it first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problems"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpectedVersion"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/vehicles/{id}/assign": {
+      "post": {
+        "summary": "Give a driver the vehicle, or take the driver out (no driverId). One transaction: the vehicle, the driver and the previous driver.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/internal"
+          },
+          {
+            "$ref": "#/components/parameters/tenant"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such vehicle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Busy driver, unknown driver, retired vehicle or a stale version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problems"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignDriver"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/vin/{vin}": {
+      "get": {
+        "summary": "Decode a VIN (NHTSA, or the recorded answer)",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/internal"
+          },
+          {
+            "$ref": "#/components/parameters/tenant"
+          },
+          {
+            "name": "vin",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The decoded vehicle, or null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VinAnswer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/drivers": {
+      "get": {
+        "summary": "The business's drivers",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/internal"
+          },
+          {
+            "$ref": "#/components/parameters/tenant"
+          },
+          {
+            "name": "first",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/drivers/{id}": {
+      "get": {
+        "summary": "One driver of the business, or null",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/internal"
+          },
+          {
+            "$ref": "#/components/parameters/tenant"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The driver",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverAnswer"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "internal": {
+        "name": "x-garage-internal",
+        "in": "header",
+        "required": true,
+        "description": "The shared secret between this team's subgraph and its service. Without it every call is 401.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "tenant": {
+        "name": "x-garage-tenant",
+        "in": "header",
+        "required": true,
+        "description": "The business the call is for. It comes from the signed-in person's token, never from the app.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "sub": {
+        "name": "x-garage-sub",
+        "in": "header",
+        "required": false,
+        "description": "Who is asking, for rules about their own data.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "idempotencyKey": {
+        "name": "idempotency-key",
+        "in": "header",
+        "required": false,
+        "description": "The same key twice changes things once.",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "schemas": {
+      "Problems": {
+        "type": "object",
+        "required": [
+          "problems"
+        ],
+        "properties": {
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "field",
+                "message"
+              ],
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Message": {
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "Vehicle": {
+        "type": "object",
+        "required": [
+          "id",
+          "tenant",
+          "vin",
+          "name",
+          "make",
+          "model",
+          "year",
+          "status",
+          "odometer",
+          "driverId",
+          "version",
+          "costPerMile"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tenant": {
+            "type": "string"
+          },
+          "vin": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "make": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "year": {
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "in_service",
+              "retired"
+            ]
+          },
+          "odometer": {
+            "type": "number"
+          },
+          "driverId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "description": "Goes up by one on every change. Send it back as expectedVersion."
+          },
+          "costPerMile": {
+            "type": "number"
+          }
+        }
+      },
+      "Driver": {
+        "type": "object",
+        "required": [
+          "id",
+          "tenant",
+          "name",
+          "licenseNumber",
+          "sub",
+          "vehicleId"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tenant": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "licenseNumber": {
+            "type": "string"
+          },
+          "sub": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vehicleId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "Decoded": {
+        "type": "object",
+        "required": [
+          "make",
+          "model",
+          "year"
+        ],
+        "properties": {
+          "make": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "year": {
+            "type": "integer"
+          },
+          "bodyClass": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fuel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cylinders": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "doors": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "drive": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "VehiclePage": {
+        "type": "object",
+        "required": [
+          "rows",
+          "next"
+        ],
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vehicle"
+            }
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DriverPage": {
+        "type": "object",
+        "required": [
+          "rows",
+          "next"
+        ],
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Driver"
+            }
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "VehicleAnswer": {
+        "type": "object",
+        "required": [
+          "vehicle"
+        ],
+        "properties": {
+          "vehicle": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Vehicle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "DriverAnswer": {
+        "type": "object",
+        "required": [
+          "driver"
+        ],
+        "properties": {
+          "driver": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Driver"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "VinAnswer": {
+        "type": "object",
+        "required": [
+          "decoded",
+          "recorded"
+        ],
+        "properties": {
+          "decoded": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Decoded"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recorded": {
+            "type": "boolean",
+            "description": "True when the outside service could not be reached and a recorded real answer was used."
+          }
+        }
+      },
+      "AddVehicle": {
+        "type": "object",
+        "properties": {
+          "vin": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "odometer": {
+            "type": "number"
+          }
+        }
+      },
+      "ExpectedVersion": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer"
+          }
+        }
+      },
+      "AssignDriver": {
+        "type": "object",
+        "properties": {
+          "driverId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expectedVersion": {
+            "type": "integer"
+          }
+        }
+      }
+    }
+  }
+}

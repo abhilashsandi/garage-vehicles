@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import type { Server } from 'node:http';
+import { checkAnswer, compareRoutes, type OpenApi } from '@garage/subgraph-kit';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 // These tests use their own table in the team's own database and never call an outside service.
@@ -177,3 +179,40 @@ describe('looking a VIN up', () => {
     expect(body.recorded).toBe(true);
   });
 });
+
+describe('the contract in contracts/vehicles.openapi.json', () => {
+  const contract = JSON.parse(readFileSync('contracts/vehicles.openapi.json', 'utf8')) as OpenApi;
+
+  it('lists exactly the routes the service has', async () => {
+    const { app } = await import('./server.js');
+    expect(compareRoutes(app, contract)).toEqual([]);
+  });
+
+  it('describes every answer the service gives, field by field', async () => {
+    const added = (await (await call('/vehicles', { method: 'POST', body: { vin: FORD }, tenant: 'contract-test' })).json()) as { vehicle: { id: string; version: number } };
+    const id = added.vehicle.id;
+    const cases: [string, string, string, number, Parameters<typeof call>[1]?][] = [
+      ['GET', '/health', '/health', 200],
+      ['GET', '/vehicles?first=5', '/vehicles', 200],
+      ['GET', '/vehicles/v1', '/vehicles/{id}', 200],
+      ['GET', '/vehicles/nope', '/vehicles/{id}', 200],
+      ['GET', '/vehicles/mine', '/vehicles/mine', 200, { sub: 'lee' }],
+      ['GET', '/drivers?first=5', '/drivers', 200],
+      ['GET', '/drivers/d1', '/drivers/{id}', 200],
+      ['GET', `/vin/${FORD}`, '/vin/{vin}', 200],
+      ['POST', '/vehicles', '/vehicles', 422, { method: 'POST', body: { vin: 'nope' } }],
+      ['POST', `/vehicles/${id}/assign`, '/vehicles/{id}/assign', 422, { method: 'POST', body: { driverId: 'nobody' }, tenant: 'contract-test' }],
+      ['POST', '/vehicles/none/assign', '/vehicles/{id}/assign', 404, { method: 'POST', body: {} }],
+      ['POST', `/vehicles/${id}/retire`, '/vehicles/{id}/retire', 422, { method: 'POST', body: { expectedVersion: 99 }, tenant: 'contract-test' }],
+      ['POST', `/vehicles/${id}/retire`, '/vehicles/{id}/retire', 200, { method: 'POST', body: { expectedVersion: added.vehicle.version }, tenant: 'contract-test' }],
+    ];
+    const wrong: string[] = [];
+    for (const [method, url, template, status, init] of cases) {
+      const response = await call(url, { method, ...init } as never);
+      expect(response.status, `${method} ${url}`).toBe(status);
+      wrong.push(...checkAnswer(contract, method, template, status, await response.json()));
+    }
+    expect(wrong).toEqual([]);
+  });
+});
+

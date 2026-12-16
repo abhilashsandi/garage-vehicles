@@ -74,7 +74,8 @@
           "value": {
             "$bindState": "/form/vin"
           },
-          "maxLength": 17
+          "maxLength": 17,
+          "placeholder": "17 letters and numbers"
         }
       },
       "name": {
@@ -86,7 +87,8 @@
           "value": {
             "$bindState": "/form/name"
           },
-          "maxLength": 60
+          "maxLength": 60,
+          "placeholder": "Optional. We use the year, make and model"
         }
       },
       "odometer": {
@@ -97,7 +99,8 @@
           "value": {
             "$bindState": "/form/odometer"
           },
-          "min": 0
+          "min": 0,
+          "placeholder": "Miles, for example 48000"
         }
       }
     }

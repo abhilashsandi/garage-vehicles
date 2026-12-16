@@ -1,3 +1,4 @@
+import { tracingMiddleware } from '@garage/subgraph-kit';
 import express from 'express';
 import { createHash, randomUUID } from 'node:crypto';
 import type { Vehicle } from './data.js';
@@ -9,6 +10,7 @@ const secret = process.env.INTERNAL_SECRET ?? 'local-internal-secret';
 
 export const app = express();
 app.disable('x-powered-by');
+app.use(tracingMiddleware('vehicles-service', { log: true }));
 app.use(express.json({ limit: '100kb' }));
 app.get('/health', (_req, res) => void res.json({ ok: true, service: 'vehicles-service' }));
 

@@ -15,7 +15,7 @@ type Raw = { id: string; version: number; name: string; vin: string; make: strin
 const extend = (base: BaseContext): Omit<Ctx, keyof BaseContext> => ({
   async call<T>(path: string, init: { method?: string; body?: unknown; key?: string } = {}) {
     const answer = await callBackend<T>(`${service}${path}`, {
-      ...init, tenant: base.principal.tenant,
+      ...init, tenant: base.principal.tenant, trace: base.traceparent,
       headers: { 'x-garage-internal': secret, 'x-garage-sub': base.principal.sub, ...(init.key && { 'idempotency-key': init.key }) },
     });
     if (!answer.ok) {

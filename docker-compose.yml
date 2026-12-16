@@ -28,7 +28,7 @@ services:
     image: garage-vehicles
     pull_policy: never
     command: node dist/graph/src/server.js
-    environment: { PORT: "5500", IDENTITY_JWKS_URL: "http://identity:5430/jwks.json", VEHICLES_SERVICE_URL: "http://vehicles-service:5510", INTERNAL_SECRET: "${INTERNAL_SECRET:-local-internal-secret}" }
+    environment: { OTEL_EXPORTER_OTLP_ENDPOINT: "http://jaeger:4318", PORT: "5500", IDENTITY_JWKS_URL: "http://identity:5430/jwks.json", VEHICLES_SERVICE_URL: "http://vehicles-service:5510", INTERNAL_SECRET: "${INTERNAL_SECRET:-local-internal-secret}" }
     ports: ["127.0.0.1:5500:5500"]
     networks: [default, vehicles-private]
     depends_on: { vehicles-service: { condition: service_healthy } }
