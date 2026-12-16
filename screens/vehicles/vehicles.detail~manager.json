@@ -170,6 +170,8 @@
         },
         "children": [
           "service",
+          "assign",
+          "release",
           "retire"
         ]
       },
@@ -199,6 +201,38 @@
           }
         },
         "requires": "vehicles:write"
+      },
+      "assign": {
+        "type": "Link",
+        "props": {
+          "label": "Assign a driver",
+          "screen": "vehicles.assign",
+          "params": {
+            "id": {
+              "$state": "/vehicle/id"
+            }
+          }
+        },
+        "requires": "vehicles:write"
+      },
+      "release": {
+        "type": "Form",
+        "props": {
+          "submitLabel": "Take the driver out"
+        },
+        "on": {
+          "submit": {
+            "action": "submit",
+            "params": {
+              "name": "release"
+            }
+          }
+        },
+        "requires": "vehicles:write",
+        "visible": {
+          "$state": "/vehicle/driver",
+          "empty": false
+        }
       }
     },
     "state": {
@@ -222,6 +256,14 @@
           "screen": "vehicles.list"
         },
         "message": "Vehicle retired"
+      }
+    },
+    "release": {
+      "mutation": "mutation ($input: ReleaseDriverInput!) { releaseDriver(input: $input) { vehicle { id } problems { field message } } }",
+      "permission": "vehicles:write",
+      "then": {
+        "refresh": true,
+        "message": "Driver taken out"
       }
     }
   }

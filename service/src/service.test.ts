@@ -121,6 +121,54 @@ describe('retiring a vehicle', () => {
   });
 });
 
+describe('giving a vehicle a driver', () => {
+  const assign = (id: string, body: unknown, tenant = 'northside') => call(`/vehicles/${id}/assign`, { method: 'POST', body, tenant });
+  const vehicle = async (id: string, tenant = 'northside') => ((await (await call(`/vehicles/${id}`, { tenant })).json()) as { vehicle: { driverId: string | null; version: number } }).vehicle;
+  const driver = async (id: string, tenant = 'northside') => ((await (await call(`/drivers/${id}`, { tenant })).json()) as { driver: { vehicleId: string | null } }).driver;
+
+  it('puts a free driver in a vehicle, and both records say so', async () => {
+    const before = await vehicle('v3');
+    const out = await assign('v3', { driverId: 'd4', expectedVersion: before.version });
+    expect(out.status).toBe(200);
+    expect((await vehicle('v3')).driverId).toBe('d4');
+    expect((await vehicle('v3')).version).toBe(before.version + 1);
+    expect((await driver('d4')).vehicleId).toBe('v3');
+  });
+
+  it('refuses a driver who already has a vehicle, and says whose', async () => {
+    const out = await assign('v3', { driverId: 'd1' });
+    expect(out.status).toBe(422);
+    expect(JSON.stringify(await out.json())).toContain('Lee Carter already has a vehicle');
+    expect((await vehicle('v3')).driverId).toBe('d4');
+  });
+
+  it('is told "changed" when the version it started from is old', async () => {
+    const out = await assign('v3', { driverId: 'd4', expectedVersion: 1 });
+    expect(out.status).toBe(422);
+    expect(JSON.stringify(await out.json())).toContain('Someone changed this');
+  });
+
+  it("does not find another business's driver, or another business's vehicle", async () => {
+    const wrongDriver = await assign('v4', { driverId: 'd4' }, 'harbor');
+    expect(JSON.stringify(await wrongDriver.json())).toContain('could not find that driver');
+    expect((await assign('v3', { driverId: 'd3' }, 'harbor')).status).toBe(404);
+  });
+
+  it('takes the driver out, and the driver is free again', async () => {
+    const out = await assign('v3', { driverId: null, expectedVersion: (await vehicle('v3')).version });
+    expect(out.status).toBe(200);
+    expect((await vehicle('v3')).driverId).toBeNull();
+    expect((await driver('d4')).vehicleId).toBeNull();
+  });
+
+  it('moves a driver from one vehicle to another in one step when the first is let go first', async () => {
+    await assign('v2', { driverId: null });
+    expect((await assign('v3', { driverId: 'd2' })).status).toBe(200);
+    expect((await driver('d2')).vehicleId).toBe('v3');
+    expect((await vehicle('v2')).driverId).toBeNull();
+  });
+});
+
 describe('looking a VIN up', () => {
   it('uses the recorded answer when the outside service is switched off, and says so', async () => {
     const response = await call(`/vin/${FORD}`);

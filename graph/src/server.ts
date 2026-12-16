@@ -96,6 +96,19 @@ await startSubgraph<Ctx>({
         const out = await ctx.call<{ vehicle?: Raw; problems?: { field: string; message: string }[] }>('/vehicles', { method: 'POST', body: a.input, key: ctx.idempotencyKey });
         return { vehicle: out.vehicle ?? null, problems: out.problems ?? [] };
       },
+      assignDriver: async (_: unknown, a: { input: { vehicleId: string; driverId?: string | null; expectedVersion?: number } }, ctx: Ctx) => {
+        // Moving a driver is a manager's job: it changes a vehicle and reads the business's drivers.
+        requirePermission(ctx, 'vehicles:write');
+        requirePermission(ctx, 'drivers:read');
+        const out = await ctx.call<{ vehicle?: Raw; problems?: { field: string; message: string }[] }>(`/vehicles/${encodeURIComponent(a.input.vehicleId)}/assign`, { method: 'POST', body: { driverId: a.input.driverId ?? null, expectedVersion: a.input.expectedVersion } });
+        return { vehicle: out.vehicle ?? null, problems: out.problems ?? [] };
+      },
+      releaseDriver: async (_: unknown, a: { input: { id: string; expectedVersion?: number } }, ctx: Ctx) => {
+        requirePermission(ctx, 'vehicles:write');
+        requirePermission(ctx, 'drivers:read');
+        const out = await ctx.call<{ vehicle?: Raw; problems?: { field: string; message: string }[] }>(`/vehicles/${encodeURIComponent(a.input.id)}/assign`, { method: 'POST', body: { driverId: null, expectedVersion: a.input.expectedVersion } });
+        return { vehicle: out.vehicle ?? null, problems: out.problems ?? [] };
+      },
       retireVehicle: async (_: unknown, a: { input: { id: string; expectedVersion?: number } }, ctx: Ctx) => {
         requirePermission(ctx, 'vehicles:write');
         const out = await ctx.call<{ vehicle?: Raw; problems?: { field: string; message: string }[] }>(`/vehicles/${encodeURIComponent(a.input.id)}/retire`, { method: 'POST', body: { expectedVersion: a.input.expectedVersion } });

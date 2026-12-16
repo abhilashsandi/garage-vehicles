@@ -20,6 +20,7 @@ export function seed() {
   const drivers: Driver[] = [
     { id: 'd1', tenant: 'northside', name: 'Lee Carter', licenseNumber: 'TX-48210937', sub: 'lee', vehicleId: 'v1' },
     { id: 'd2', tenant: 'northside', name: 'Robin Park', licenseNumber: 'TX-77120456', sub: null, vehicleId: 'v2' },
+    { id: 'd4', tenant: 'northside', name: 'Sam Ortiz', licenseNumber: 'TX-60418835', sub: null, vehicleId: null },
     { id: 'd3', tenant: 'harbor', name: 'Noor Haddad', licenseNumber: 'TX-31550278', sub: null, vehicleId: 'v4' },
   ];
   return { vehicles, drivers };

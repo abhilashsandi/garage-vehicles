@@ -1,12 +1,32 @@
 {
   "id": "vehicles",
   "owner": "team-vehicles",
-  "screens": ["vehicles.list", "vehicles.detail", "vehicles.add", "vehicles.mine", "vehicles.help"],
+  "screens": [
+    "vehicles.list",
+    "vehicles.detail",
+    "vehicles.add",
+    "vehicles.mine",
+    "vehicles.help",
+    "vehicles.assign"
+  ],
   "nav": [
-    { "label": "Vehicles", "screen": "vehicles.list", "permission": "vehicles:read" },
-    { "label": "My vehicle", "screen": "vehicles.mine", "permission": "vehicles:read" },
-    { "label": "Help", "screen": "vehicles.help" }
+    {
+      "label": "Vehicles",
+      "screen": "vehicles.list",
+      "permission": "vehicles:read"
+    },
+    {
+      "label": "My vehicle",
+      "screen": "vehicles.mine",
+      "permission": "vehicles:read"
+    },
+    {
+      "label": "Help",
+      "screen": "vehicles.help"
+    }
   ],
   "subgraph": "vehicles",
-  "flags": ["vehicles-manager-costs"]
+  "flags": [
+    "vehicles-manager-costs"
+  ]
 }

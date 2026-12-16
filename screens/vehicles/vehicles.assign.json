@@ -1,0 +1,95 @@
+{
+  "id": "vehicles.assign",
+  "title": "Assign a driver",
+  "permission": "vehicles:write",
+  "params": {
+    "id": {
+      "type": "id",
+      "required": true
+    }
+  },
+  "query": "query ($id: ID!) { vehicle(id: $id) { id version name driver { id name } } drivers(first: 50) { rows { value: id label: name } } }",
+  "actions": {
+    "assign": {
+      "mutation": "mutation ($input: AssignDriverInput!) { assignDriver(input: $input) { vehicle { id } problems { field message } } }",
+      "permission": "vehicles:write",
+      "then": {
+        "navigate": {
+          "screen": "vehicles.detail",
+          "params": {
+            "id": {
+              "$result": "vehicle.id"
+            }
+          }
+        },
+        "message": "Driver assigned"
+      }
+    }
+  },
+  "layout": {
+    "root": "page",
+    "state": {
+      "form": {
+        "vehicleId": {
+          "$state": "/params/id"
+        },
+        "expectedVersion": {
+          "$state": "/vehicle/version"
+        },
+        "driverId": ""
+      }
+    },
+    "elements": {
+      "page": {
+        "type": "Stack",
+        "props": {
+          "gap": "lg"
+        },
+        "children": [
+          "head",
+          "form"
+        ]
+      },
+      "head": {
+        "type": "Heading",
+        "props": {
+          "text": "Assign a driver",
+          "subtitle": {
+            "$state": "/vehicle/name"
+          }
+        }
+      },
+      "form": {
+        "type": "Form",
+        "props": {
+          "submitLabel": "Assign"
+        },
+        "children": [
+          "driver"
+        ],
+        "on": {
+          "submit": {
+            "action": "submit",
+            "params": {
+              "name": "assign"
+            }
+          }
+        }
+      },
+      "driver": {
+        "type": "Select",
+        "props": {
+          "name": "driverId",
+          "label": "Driver",
+          "help": "A driver can have one vehicle. Take them out of their current one first.",
+          "value": {
+            "$bindState": "/form/driverId"
+          },
+          "options": {
+            "$state": "/drivers/rows"
+          }
+        }
+      }
+    }
+  }
+}

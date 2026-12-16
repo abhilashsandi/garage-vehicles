@@ -112,6 +112,59 @@ export async function retireVehicle(tenant: string, id: string, expected?: numbe
   }
 }
 
+/**
+ * Puts a driver in a vehicle, or takes the driver out (`driverId` null). A driver has one vehicle, so the
+ * vehicle's record, the driver's record and the old driver's record change together or not at all.
+ * `expected` is the version of the vehicle the person was looking at.
+ */
+export type AssignResult = Vehicle | 'notfound' | 'retired' | 'nodriver' | { busy: string } | 'conflict';
+export async function assignDriver(tenant: string, vehicleId: string, driverId: string | null, expected?: number): Promise<AssignResult> {
+  const vehicle = await getVehicle(tenant, vehicleId);
+  if (!vehicle) return 'notfound';
+  if (vehicle.status === 'retired') return 'retired';
+  const next = driverId ? await getDriver(tenant, driverId) : null;
+  if (driverId && !next) return 'nodriver';
+  if (next?.vehicleId && next.vehicleId !== vehicleId) return { busy: next.name };
+  const items: NonNullable<ConstructorParameters<typeof TransactWriteCommand>[0]['TransactItems']> = [
+    {
+      Update: {
+        TableName: TABLE, Key: { pk: pk(tenant), sk: `V#${vehicleId}` },
+        UpdateExpression: 'SET driverId = :d, version = version + :one',
+        ConditionExpression: expected === undefined ? 'attribute_exists(pk) AND #s <> :retired' : 'attribute_exists(pk) AND #s <> :retired AND version = :expected',
+        ExpressionAttributeNames: { '#s': 'status' },
+        ExpressionAttributeValues: { ':d': driverId, ':one': 1, ':retired': 'retired', ...(expected !== undefined && { ':expected': expected }) },
+      },
+    },
+  ];
+  if (vehicle.driverId && vehicle.driverId !== driverId) {
+    items.push({
+      Update: {
+        TableName: TABLE, Key: { pk: pk(tenant), sk: `D#${vehicle.driverId}` },
+        UpdateExpression: 'SET vehicleId = :none', ConditionExpression: 'vehicleId = :v',
+        ExpressionAttributeValues: { ':none': null, ':v': vehicleId },
+      },
+    });
+  }
+  if (driverId && driverId !== vehicle.driverId) {
+    items.push({
+      Update: {
+        TableName: TABLE, Key: { pk: pk(tenant), sk: `D#${driverId}` },
+        UpdateExpression: 'SET vehicleId = :v',
+        // Free: never had a vehicle, had one taken away (null), or already this one.
+        ConditionExpression: 'attribute_exists(pk) AND (attribute_not_exists(vehicleId) OR vehicleId = :none OR vehicleId = :v)',
+        ExpressionAttributeValues: { ':v': vehicleId, ':none': null },
+      },
+    });
+  }
+  try {
+    await db.send(new TransactWriteCommand({ TransactItems: items }));
+  } catch (error) {
+    if (error instanceof TransactionCanceledException || error instanceof ConditionalCheckFailedException) return 'conflict';
+    throw error;
+  }
+  return (await getVehicle(tenant, vehicleId))!;
+}
+
 export async function listDrivers(tenant: string, first: number, after: number) {
   const rows = (await all(tenant, 'D#')).map((i) => strip<Driver>(i)).sort((a, b) => a.id.localeCompare(b.id));
   return { rows: rows.slice(after, after + first), next: after + first < rows.length ? String(after + first) : null };

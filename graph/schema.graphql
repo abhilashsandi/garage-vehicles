@@ -76,6 +76,18 @@ input AddVehicleInput {
   odometer: Int
 }
 
+input AssignDriverInput {
+  vehicleId: ID!
+  "Leave out to take the driver out of the vehicle."
+  driverId: ID
+  expectedVersion: Int
+}
+
+input ReleaseDriverInput {
+  id: ID!
+  expectedVersion: Int
+}
+
 input RetireVehicleInput {
   id: ID!
   expectedVersion: Int
@@ -93,4 +105,6 @@ type Query {
 type Mutation {
   addVehicle(input: AddVehicleInput!): VehicleResult!
   retireVehicle(input: RetireVehicleInput!): VehicleResult!
+  assignDriver(input: AssignDriverInput!): VehicleResult!
+  releaseDriver(input: ReleaseDriverInput!): VehicleResult!
 }

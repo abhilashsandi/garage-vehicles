@@ -1,7 +1,7 @@
 import express from 'express';
 import { createHash, randomUUID } from 'node:crypto';
 import type { Vehicle } from './data.js';
-import { addVehicle, claimKey, finishKey, getDriver, getVehicle, listDrivers, listVehicles, migrate, releaseKey, retireVehicle, vehicleOfSub, vinExists } from './db.js';
+import { addVehicle, assignDriver, claimKey, finishKey, getDriver, getVehicle, listDrivers, listVehicles, migrate, releaseKey, retireVehicle, vehicleOfSub, vinExists } from './db.js';
 import { decodeVin } from './nhtsa.js';
 
 const port = Number(process.env.PORT ?? 5510);
@@ -79,6 +79,20 @@ app.post('/vehicles/:id/retire', wrap(async (req, res) => {
   const out = await retireVehicle(tenant(req), String(req.params.id), expected === undefined ? undefined : Number(expected));
   if (out === 'notfound') return void res.status(404).json({ message: 'No such vehicle.' });
   if (out === 'conflict') return void res.status(422).json({ problems: [{ field: '_', message: 'Someone changed this. Load it again.' }] });
+  res.json({ vehicle: out });
+}));
+
+/** Puts a driver in a vehicle, or takes the driver out (no driverId). */
+app.post('/vehicles/:id/assign', wrap(async (req, res) => {
+  const driverId = req.body?.driverId === undefined || req.body?.driverId === null || req.body?.driverId === '' ? null : String(req.body.driverId);
+  const expected = req.body?.expectedVersion === undefined || req.body?.expectedVersion === null ? undefined : Number(req.body.expectedVersion);
+  if (driverId !== null && !/^[A-Za-z0-9_-]{1,64}$/.test(driverId)) return void res.status(422).json({ problems: [{ field: 'driverId', message: 'Choose a driver from the list.' }] });
+  const out = await assignDriver(tenant(req), String(req.params.id), driverId, expected);
+  if (out === 'notfound') return void res.status(404).json({ message: 'No such vehicle.' });
+  if (out === 'retired') return void res.status(422).json({ problems: [{ field: '_', message: 'A retired vehicle cannot have a driver.' }] });
+  if (out === 'nodriver') return void res.status(422).json({ problems: [{ field: 'driverId', message: 'We could not find that driver.' }] });
+  if (out === 'conflict') return void res.status(422).json({ problems: [{ field: '_', message: 'Someone changed this. Load it again.' }] });
+  if ('busy' in out) return void res.status(422).json({ problems: [{ field: 'driverId', message: `${out.busy} already has a vehicle. Take them out of it first.` }] });
   res.json({ vehicle: out });
 }));
 
