@@ -1,0 +1,125 @@
+{
+  "id": "vehicles.mine",
+  "variant": "manager",
+  "title": "My vehicle",
+  "permission": "vehicles:read",
+  "query": "{ myVehicle { id name vin status odometer recalls(first: 3) { id title reportedOn } } }",
+  "layout": {
+    "root": "page",
+    "elements": {
+      "page": {
+        "type": "Stack",
+        "props": {
+          "gap": "lg"
+        },
+        "children": [
+          "head",
+          "none",
+          "all",
+          "facts",
+          "recalls",
+          "service"
+        ]
+      },
+      "head": {
+        "type": "Heading",
+        "props": {
+          "text": "My vehicle"
+        }
+      },
+      "none": {
+        "type": "EmptyState",
+        "props": {
+          "title": "No vehicle assigned to you",
+          "message": "Vehicles you manage are listed under Vehicles."
+        },
+        "visible": {
+          "$state": "/myVehicle",
+          "empty": true
+        }
+      },
+      "facts": {
+        "type": "Card",
+        "props": {
+          "title": {
+            "$state": "/myVehicle/name"
+          }
+        },
+        "children": [
+          "status",
+          "odometer"
+        ],
+        "visible": {
+          "$state": "/myVehicle",
+          "empty": false
+        }
+      },
+      "status": {
+        "type": "Stat",
+        "props": {
+          "label": "Status",
+          "value": {
+            "$state": "/myVehicle/status"
+          }
+        }
+      },
+      "odometer": {
+        "type": "Stat",
+        "props": {
+          "label": "Odometer",
+          "value": {
+            "$state": "/myVehicle/odometer"
+          },
+          "format": "distance"
+        }
+      },
+      "recalls": {
+        "type": "DataList",
+        "props": {
+          "title": "Safety recalls",
+          "rows": {
+            "$state": "/myVehicle/recalls"
+          },
+          "primary": "title",
+          "secondary": {
+            "field": "reportedOn",
+            "format": "date"
+          },
+          "empty": "No recalls for this vehicle."
+        },
+        "visible": {
+          "$state": "/myVehicle",
+          "empty": false
+        }
+      },
+      "service": {
+        "type": "Link",
+        "props": {
+          "label": "Ask for service",
+          "screen": "upkeep.request",
+          "params": {
+            "vehicleId": {
+              "$state": "/myVehicle/id"
+            }
+          }
+        },
+        "visible": {
+          "$state": "/myVehicle",
+          "empty": false
+        }
+      },
+      "all": {
+        "type": "Link",
+        "props": {
+          "label": "See all vehicles",
+          "screen": "vehicles.list",
+          "params": {}
+        },
+        "visible": {
+          "$state": "/myVehicle",
+          "empty": true
+        }
+      }
+    }
+  }
+}
